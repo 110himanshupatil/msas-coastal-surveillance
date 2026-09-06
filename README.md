@@ -70,8 +70,7 @@ a natural "Milestone 2" improvement to propose.
 - `dashboard.html` — self-contained Leaflet map + ranked alert sidebar;
   click an alert to jump the map to that vessel.
 
-## Honest limitations (say this upfront in your submission, don't hide it)
-
+## Honest limitations
 - Data is **simulated**, not live/historical AIS or real radar feeds. The
   README above documents where to plug in real data sources (AISHub,
   MarineTraffic historical exports) per the original build plan.
@@ -84,7 +83,7 @@ a natural "Milestone 2" improvement to propose.
 - EO/IR camera metadata fusion isn't implemented in this prototype — only
   radar + AIS, since that's the highest-value pair to demonstrate first.
 
-## Natural next steps (good talking points if asked "what's left")
+## Natural next steps 
 
 1. Swap simulated data for real historical AIS (AISHub) + a synthetic
    radar generator seeded from real coastline geometry.
