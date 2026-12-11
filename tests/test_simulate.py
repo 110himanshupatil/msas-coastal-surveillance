@@ -2,7 +2,7 @@
 
 from msas.config import Config
 from msas.geo import haversine_km
-from msas.simulate import DARK_BEHAVIOURS, generate_scenario
+from msas.simulate import DARK_BEHAVIOURS, coast_lon, generate_scenario
 
 
 def _of(scenario, behaviour):
@@ -50,3 +50,12 @@ def test_dark_vessels_never_broadcast():
 
 def test_same_seed_is_reproducible():
     assert generate_scenario(Config(seed=9)).radar_tracks == generate_scenario(Config(seed=9)).radar_tracks
+
+
+def test_every_vessel_stays_at_sea():
+    # v0.2.0 placed the zone on the Goa mainland; tracks crossed land on the map.
+    for seed in range(30):
+        s = generate_scenario(Config(seed=seed))
+        for tid, track in s.radar_tracks.items():
+            for p in track:
+                assert p["lon"] < coast_lon(p["lat"]), (seed, tid, p)

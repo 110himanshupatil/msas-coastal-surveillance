@@ -7,8 +7,9 @@ from dataclasses import dataclass, field
 
 @dataclass(frozen=True)
 class Zone:
+    # Offshore restricted area ~45 km west of Goa (all scenario geography is at sea)
     lat: float = 15.30
-    lon: float = 73.90
+    lon: float = 73.45
     radius_km: float = 8.0
 
 
@@ -16,8 +17,16 @@ class Zone:
 class Bounds:
     lat_min: float = 15.00
     lat_max: float = 15.60
-    lon_min: float = 73.60
-    lon_max: float = 74.20
+    lon_min: float = 73.05
+    lon_max: float = 73.65
+
+
+# Approximate Konkan/Goa coastline as (lat, lon) points, south to north.
+# Coarse on purpose: it only has to keep simulated vessels off land.
+COASTLINE: tuple[tuple[float, float], ...] = (
+    (14.6, 74.10), (14.8, 74.05), (15.0, 73.98), (15.3, 73.90), (15.45, 73.78),
+    (15.6, 73.73), (15.8, 73.65), (16.0, 73.47), (16.2, 73.40), (16.5, 73.33),
+)
 
 
 @dataclass(frozen=True)

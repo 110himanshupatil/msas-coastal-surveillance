@@ -1,6 +1,10 @@
 # MSAS: Maritime Security Analytics Software (prototype)
 
 ![CI](https://github.com/110himanshupatil/msas-coastal-surveillance/actions/workflows/ci.yml/badge.svg)
+![Deploy](https://github.com/110himanshupatil/msas-coastal-surveillance/actions/workflows/pages.yml/badge.svg)
+
+**Live dashboard:** https://110himanshupatil.github.io/msas-coastal-surveillance/  
+Rebuilt automatically from `main` on every push.
 
 Coastal surveillance teams watch hundreds of radar contacts and AIS broadcasts and have to decide which few
 vessels deserve attention. MSAS is an end-to-end prototype of that triage step, built for the iDEX maritime
@@ -11,7 +15,7 @@ security problem statement. It:
 3. **fuses both signals into an explainable 0–100 risk score**, where every alert states why it was raised, and
 4. **shows a ranked alert list on a map with time playback.**
 
-All data is simulated, so the project runs offline with no sensor feed.
+All data is simulated (an offshore area west of Goa), so the project needs no sensor feed.
 
 ## Architecture
 
@@ -33,7 +37,7 @@ pip install -e ".[dev]"
 
 msas run --seed 42          # writes output/alerts.json and output/dashboard.html
 msas benchmark --runs 50    # mean ± std over 50 unseen scenarios
-pytest -q                   # 29 tests
+pytest -q                   # 30 tests
 ```
 
 No install? `pip install -r requirements.txt && python main.py` does the same as `msas run`.
@@ -123,4 +127,9 @@ tests/             regression tests for every v0.1 bug, plus unit and end-to-end
 - Made rendezvous a real two-vessel meeting.
 - Added hard negatives, held-out multi-seed benchmarking, and precision@k.
 - Added dashboard playback (time slider), XSS-safe rendering, and a mobile layout.
-- Restructured as a package with a CLI, config, logging, 29 tests, ruff, and GitHub Actions CI.
+- Restructured as a package with a CLI, config, logging, 30 tests, ruff, and GitHub Actions CI.
+- Moved the scenario offshore (the zone had sat on the Goa mainland); vessels steer gently away from an
+  approximate coastline, and a test checks that no track touches land.
+- Added a GitHub Pages workflow that re-runs the pipeline and redeploys the live dashboard on every push to `main`.
+- Switched map tiles to Esri's dark basemap, which loads without an API key even when the dashboard is
+  opened from disk.
