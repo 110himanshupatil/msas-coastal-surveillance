@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .config import Config
+from .config import COASTLINE, Config
 from .geo import KM_PER_DEG_LAT, KNOT_KM_PER_MIN, bearing_deg, haversine_km, offset
 
 THREAT_BEHAVIOURS = frozenset(
@@ -29,6 +29,8 @@ DARK_BEHAVIOURS = frozenset({"dark_normal", "dark_loitering"})
 
 POS_NOISE_DEG = 0.0003  # radar position jitter, ~33 m
 HEADING_NOISE_DEG = 3.0
+COAST_BUFFER_DEG = 0.06   # ~6 km
+SEAWARD_HEADING = 250.0   # west-south-west, away from this stretch of coast
 
 
 @dataclass
@@ -63,6 +65,25 @@ def _point(t, lat, lon, speed, heading) -> dict:
     }
 
 
+def coast_lon(lat: float) -> float:
+    """Longitude of the (approximate) coastline at a given latitude."""
+    lats, lons = zip(*COASTLINE, strict=True)
+    return float(np.interp(lat, lats, lons))
+
+
+def _steer_off_coast(lat: float, lon: float, heading: float) -> float:
+    """Turn gently back out to sea when within ~6 km of the coastline.
+
+    At most 10 degrees per minute: a normal helm turn, well below the sharp-turn
+    threshold, so staying off the beach never looks like suspicious behaviour.
+    """
+    heading %= 360
+    if lon > coast_lon(lat) - COAST_BUFFER_DEG:
+        diff = (SEAWARD_HEADING - heading + 540) % 360 - 180   # signed, -180..180
+        heading += max(-10.0, min(10.0, diff))
+    return heading % 360
+
+
 def _advance(rng, lat, lon, heading, speed):
     lat, lon = offset(lat, lon, speed * KNOT_KM_PER_MIN, heading)
     return lat + rng.normal(0, POS_NOISE_DEG), lon + rng.normal(0, POS_NOISE_DEG)
@@ -93,6 +114,7 @@ def _free_track(rng, cfg: Config, behaviour: str) -> list[dict]:
         elif behaviour == "sharp_turn" and t == turn_at:
             heading += float(rng.uniform(95, 120))  # legitimate manoeuvre, e.g. into port
 
+        heading = _steer_off_coast(lat, lon, heading)
         lat, lon = _advance(rng, lat, lon, heading, speed)
         heading = (heading + rng.normal(0, HEADING_NOISE_DEG)) % 360
         track.append(_point(t, lat, lon, speed, heading))
@@ -124,7 +146,8 @@ def _rendezvous_pair(rng, cfg: Config) -> tuple[list[dict], list[dict]]:
                     heading = bearing_deg(lat, lon, meet_lat, meet_lon)
                     speed = 2.0  # creep back alongside the partner
             else:
-                heading, speed = exit_heading + rng.normal(0, HEADING_NOISE_DEG), speed_in
+                exit_heading = _steer_off_coast(lat, lon, exit_heading + rng.normal(0, HEADING_NOISE_DEG))
+                heading, speed = exit_heading, speed_in
             lat, lon = _advance(rng, lat, lon, heading, speed)
             track.append(_point(t, lat, lon, speed, heading))
         tracks.append(track)

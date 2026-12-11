@@ -95,6 +95,7 @@ const el = (tag, props = {}, ...kids) => {
 
 const z = DATA.zone;
 const map = L.map("map").setView([z.lat, z.lon], 10);
+// Esri basemap: loads without an API key, even when the page is opened from disk
 L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
   attribution: "&copy; Esri, HERE, Garmin, OpenStreetMap contributors", maxZoom: 14
 }).addTo(map);
