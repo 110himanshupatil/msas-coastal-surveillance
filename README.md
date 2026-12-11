@@ -1,94 +1,126 @@
-# MSAS Prototype — Maritime Security Analytics Software
+# MSAS: Maritime Security Analytics Software (prototype)
 
-A runnable, end-to-end demo of the pipeline described in the iDEX problem
-statement: AIS–radar correlation, behavioural anomaly detection, explainable
-risk scoring, and a web dashboard — built on **simulated** data so it works
-completely offline, with no live sensor feed required.
+![CI](https://github.com/110himanshupatil/msas-coastal-surveillance/actions/workflows/ci.yml/badge.svg)
 
-## What this demonstrates (maps to the problem statement)
+Coastal surveillance teams watch hundreds of radar contacts and AIS broadcasts and have to decide which few
+vessels deserve attention. MSAS is an end-to-end prototype of that triage step, built for the iDEX maritime
+security problem statement. It:
 
-| Problem statement requirement | Where it's implemented |
-|---|---|
-| AIS–radar correlation, dark-vessel flagging | `correlation_engine.py` |
-| Behavioural anomaly detection (loitering, course reversal, rendezvous) | `anomaly_detection.py` (DBSCAN + rule-based checks) |
-| Risk scoring & prioritized alerting | `risk_scoring.py` |
-| Explainability (every alert states *why*) | `reasons` list attached to every alert |
-| Unified dashboard, historical playback of tracks | `dashboard.html` (Leaflet map, ranked alert panel) |
-| Benchmarking (precision/recall, false-alert rate) | `evaluate()` in `risk_scoring.py`, printed by `main.py` |
+1. **correlates radar with AIS by position alone** to find vessels that aren't broadcasting ("dark" vessels),
+2. **detects suspicious behaviour** (loitering in a restricted zone, course reversals, at-sea rendezvous),
+3. **fuses both signals into an explainable 0–100 risk score**, where every alert states why it was raised, and
+4. **shows a ranked alert list on a map with time playback.**
 
-## How to run
+All data is simulated, so the project runs offline with no sensor feed.
 
-```bash
-pip install numpy scikit-learn --break-system-packages   # if not already installed
-python3 main.py
+## Architecture
+
+```mermaid
+flowchart LR
+    S[simulate.py<br/>radar tracks + AIS reports<br/>independent IDs, noise, dropouts] --> C
+    S --> A
+    C[correlation.py<br/>Hungarian assignment per minute<br/>1 km gate → dark flag] --> R
+    A[anomaly.py<br/>5 trajectory features<br/>DBSCAN + explainable rules] --> R
+    R[risk.py<br/>fused 0–100 score<br/>LOW / MEDIUM / HIGH + reasons] --> E[evaluation.py<br/>precision, recall,<br/>precision@k, multi-seed]
+    R --> D[dashboard.py<br/>Leaflet map, playback,<br/>ranked alerts]
 ```
 
-This prints a risk-ranked alert list and evaluation metrics to the console,
-writes `alerts.json` (raw output), and writes `dashboard.html` — open that
-file directly in any browser, no server needed.
+## Quick start
 
-## Current demo results
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
 
-On the generated scenario (16 vessels, 3 genuine "threats": one dark vessel
-lurking pattern, one course-reversal, one rendezvous-style slow-down, plus
-3 vessels that are dark but behaviourally unremarkable — e.g. a fishing
-boat with AIS simply switched off):
+msas run --seed 42          # writes output/alerts.json and output/dashboard.html
+msas benchmark --runs 50    # mean ± std over 50 unseen scenarios
+pytest -q                   # 29 tests
+```
 
-- **Recall: 100%** — every simulated threat is caught.
-- **Precision: ~50%** — half of what gets flagged is a genuine threat; the
-  rest are "dark but otherwise normal" vessels, which is a realistic
-  false-alert source in real coastal surveillance (this is exactly the
-  "alert fatigue" problem the statement describes).
-- **False-alert rate: ~19%** of all tracked vessels.
+No install? `pip install -r requirements.txt && python main.py` does the same as `msas run`.
 
-This is a fair number to lead with in a pitch: it shows the system reduces
-manual cross-referencing to a short ranked list instead of raw contacts,
-while being upfront that dark-vessel detection alone is a blunt signal that
-needs the anomaly layer (or a vessel-history whitelist) to sharpen further —
-a natural "Milestone 2" improvement to propose.
+## Results
 
-## File-by-file
+Benchmark over 50 scenarios on **held-out seeds 1000–1049**. Weights were tuned on seeds 0–49 only. Each
+scenario has 16 vessels and 5 true threats. An alert is anything scored MEDIUM or above (35+).
 
-- `generate_data.py` — simulates 2 hours of radar tracks + AIS broadcasts
-  for 16 vessels, with a subset scripted to loiter, reverse course, or
-  perform a rendezvous-style stop near a restricted zone. Also generates
-  ground-truth threat labels (only possible in simulation — a real system
-  won't have these upfront, which is the whole point of the analytics layer).
-- `correlation_engine.py` — matches radar positions to AIS positions
-  within a distance/time threshold; flags persistent mismatches as
-  dark-vessel candidates. **Note:** in a real system this must match on
-  position alone (radar has no vessel ID); this demo simplifies that for
-  clarity but the matching logic itself doesn't cheat by using the ID.
-- `anomaly_detection.py` — extracts trajectory features (speed variance,
-  max course change, distance to restricted zone, loiter time) and runs
-  DBSCAN clustering to flag vessels that don't fit the fleet's normal
-  pattern-of-life, combined with rule-based explanations.
-- `risk_scoring.py` — fuses the two signals into one 0–100 score with a
-  tier (LOW/MEDIUM/HIGH) and a plain-English reasons list; also computes
-  precision/recall/false-alert-rate against ground truth.
-- `main.py` — runs the full pipeline and generates `dashboard.html`.
-- `dashboard.html` — self-contained Leaflet map + ranked alert sidebar;
-  click an alert to jump the map to that vessel.
+| Metric | v0.1 | v0.2 (mean ± std) |
+|---|---|---|
+| Precision | 0.00 | 0.97 ± 0.06 |
+| Recall | 0.00 | 1.00 ± 0.00 |
+| Precision@k (are the top 5 alerts real threats?) | 0.00 | 1.00 ± 0.00 |
+| False-alert rate | 0.19 | 0.01 ± 0.02 |
 
-## Honest limitations
-- Data is **simulated**, not live/historical AIS or real radar feeds. The
-  README above documents where to plug in real data sources (AISHub,
-  MarineTraffic historical exports) per the original build plan.
-- The correlation engine uses simple distance thresholding rather than a
-  full Kalman-filter track predictor — good enough to prove the concept,
-  called out as a next step in the build plan (Phase 2).
-- DBSCAN parameters (`eps`, `min_samples`) are tuned by eye on a 16-vessel
-  demo fleet; a real deployment needs this re-tuned on a much larger,
-  labeled historical dataset.
-- EO/IR camera metadata fusion isn't implemented in this prototype — only
-  radar + AIS, since that's the highest-value pair to demonstrate first.
+v0.1 is measured at its own MEDIUM threshold (40). It originally reported 100% recall, but only at a threshold
+of 20 that the dashboard didn't use.
 
-## Natural next steps 
+The remaining false alarms all come from one hard negative: a vessel making a legitimate sharp turn (95–120°).
+It is a genuine fleet outlier, so it sometimes crosses the alert line.
 
-1. Swap simulated data for real historical AIS (AISHub) + a synthetic
-   radar generator seeded from real coastline geometry.
-2. Replace the distance-threshold correlator with a proper Kalman filter
-   for track prediction, per the original architecture.
-3. Add a vessel-history whitelist (known local fishing boats) to cut the
-   false-alert rate from dark-vessel flags without hurting recall.
-4. Add the EO/IR metadata as a third fusion input.
+**How to read these numbers.** The detector and the simulator were built by the same person, so high scores
+show that the pipeline is *internally correct* (each scripted behaviour is caught and ranked properly). They
+are not a claim about real-world accuracy, which would need real AIS data and labelled incidents.
+
+## Design decisions
+
+- **Position-only correlation.** Radar track IDs (`T07`) and AIS identities (9-digit MMSIs) are unrelated.
+  Each minute, a distance cost matrix is solved with the Hungarian algorithm
+  (`scipy.optimize.linear_sum_assignment`), and only pairs within a 1 km gate count as matches. A test renames
+  every radar track and checks that the output doesn't change.
+- **Realistic AIS.** AIS positions get their own GPS jitter and 5% random dropouts, so short gaps happen
+  naturally. A vessel is flagged dark only after 15 straight unmatched minutes.
+- **A dark flag alone is weak evidence.** Fishing boats switch AIS off routinely, so dark-only vessels score
+  LOW. Being dark *and* behaving anomalously earns a bonus. This fixes v0.1, which ranked harmless dark
+  vessels above every real threat.
+- **`min_samples=3` for DBSCAN.** With 2, a pair of similar threats (two loiterers, or both rendezvous
+  vessels) forms its own "normal" cluster and neither is flagged as an outlier.
+- **Course changes count only while underway (>3 kn).** A near-stationary vessel's course estimate is mostly
+  noise. Scoring rises from 90° to 180°, so a reversal scores high and an ordinary turn scores low.
+- **Rendezvous is a pairwise feature.** It is the time spent within 0.5 km of another slow vessel, so a
+  rendezvous needs two vessels, and the alert names the partner.
+- **Honest evaluation.** Metrics use the same threshold the dashboard uses, are reported on unseen seeds, and
+  include precision@k, because analysts work from the top of a ranked list.
+
+## Project layout
+
+```
+src/msas/
+  config.py        every tunable parameter (one frozen dataclass)
+  geo.py           vectorised haversine, bearing, heading difference
+  simulate.py      scenario generator (normal, loitering, reversal, rendezvous pair, dark, hard negatives)
+  correlation.py   radar <-> AIS matching
+  anomaly.py       features, DBSCAN, rule scoring with reasons
+  risk.py          fusion and tiers
+  evaluation.py    metrics and multi-seed benchmark
+  dashboard.py     self-contained HTML dashboard
+  cli.py           `msas run` / `msas benchmark`
+tests/             regression tests for every v0.1 bug, plus unit and end-to-end tests
+```
+
+## Limitations
+
+- Simulated data only. Real historical AIS (for example, NOAA Marine Cadastre exports) is the next step.
+- Radar is simulated as perfect detection with position noise. There is no clutter, no missed detections,
+  and no Kalman-filter track prediction yet.
+- The correlator is O(n·m) per minute. Fine for hundreds of vessels; thousands would need spatial indexing
+  (KD-tree or geohash buckets) before assignment.
+- DBSCAN parameters suit a 16-vessel fleet and would need re-tuning on a larger, labelled dataset.
+- EO/IR camera metadata isn't fused yet. Only radar and AIS are used.
+
+## Roadmap
+
+1. Serve results through a FastAPI backend (`/alerts`, `/vessels/{id}/track`, WebSocket replay) and deploy it.
+2. Load real historical AIS data and run a scale test with thousands of vessels.
+3. Add a Kalman filter for track prediction inside the correlator.
+4. Whitelist known local fishing vessels to cut dark-vessel noise further.
+
+## Changelog
+
+**v0.2**
+- Fixed the inverted risk ranking (dark-only vessels had outranked all real threats).
+- Fixed the evaluation threshold mismatch (metrics at 20, dashboard tiers at 40).
+- Fixed the loitering scenario (the vessel had left the zone before slowing down).
+- Made correlation position-only (v0.1 looked AIS up by radar track ID).
+- Made rendezvous a real two-vessel meeting.
+- Added hard negatives, held-out multi-seed benchmarking, and precision@k.
+- Added dashboard playback (time slider), XSS-safe rendering, and a mobile layout.
+- Restructured as a package with a CLI, config, logging, 29 tests, ruff, and GitHub Actions CI.
