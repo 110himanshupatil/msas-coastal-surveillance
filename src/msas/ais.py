@@ -5,8 +5,6 @@ lowercase variants) and common AIS CSV exports. This importer deliberately
 does not label vessels as threats or pretend AIS is radar: it preserves AIS
 observations as a separate input source for later fusion.
 """
-from __future__ import annotations
-
 import csv
 import json
 import math
