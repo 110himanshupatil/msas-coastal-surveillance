@@ -3,7 +3,6 @@ from datetime import datetime, timezone
 from io import StringIO
 
 import pytest
-
 from msas.ais import import_ais_csv, normalize_row
 
 
