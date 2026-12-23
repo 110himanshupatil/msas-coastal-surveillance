@@ -45,7 +45,18 @@ No install? `pip install -r requirements.txt && python main.py` does the same as
 ## Import real AIS CSV data
 
 `msas import-ais` streams a NOAA Marine Cadastre-style AIS broadcast CSV into normalized JSON Lines (`.jsonl`) without loading the full file into memory. It accepts both legacy uppercase fields (`MMSI`, `BaseDateTime`, `LAT`, `LON`) and newer lowercase fields (`mmsi`, `base_date_time`, `latitude`, `longitude`).
-\n```bash\nmsas import-ais --csv path/to/AIS.csv --out output/ais.jsonl \\\n  --bbox 73.0 14.0 74.0 16.0 \\\n  --start 2025-01-01T00:00:00Z --end 2025-01-02T00:00:00Z \\\n  --max-rows 500000\n```\n\nThe bounding box order is `MIN_LON MIN_LAT MAX_LON MAX_LAT`. A companion report is written to `output/ais.jsonl.report.json` by default and records rows read, written, invalid, and filtered. Invalid records are skipped and counted. Missing/invalid optional speed and course values are kept as `null`.\n\n**Important data caveat:** NOAA Marine Cadastre AIS data covers U.S. coastal waters, not the Goa/Indian coast simulated in this project. Use a geographically appropriate, legally accessible AIS export for Indian waters if you want to validate that region. This importer accepts compatible CSV exports; it does not download data automatically, infer radar tracks, or label real vessels as threats. Keep imported observations separate from the synthetic radar/AIS simulator until a real sensor-fusion pipeline is implemented.\n\nData references: [NOAA Marine Cadastre AIS / AccessAIS](https://coast.noaa.gov/accessais/) · [AIS data dictionary](https://coast.noaa.gov/data/marinecadastre/ais/data-dictionary.pdf) · [NOAA data metadata](https://www.fisheries.noaa.gov/inport/item/77594).
+\n```bash
+msas import-ais --csv path/to/AIS.csv --out output/ais.jsonl \
+  --bbox 73.0 14.0 74.0 16.0 \
+  --start 2025-01-01T00:00:00Z --end 2025-01-02T00:00:00Z \
+  --max-rows 500000
+```
+
+The bounding box order is `MIN_LON MIN_LAT MAX_LON MAX_LAT`. A companion report is written to `output/ais.jsonl.report.json` by default and records rows read, written, invalid, and filtered. Invalid records are skipped and counted. Missing/invalid optional speed and course values are kept as `null`.
+
+**Important data caveat:** NOAA Marine Cadastre AIS data covers U.S. coastal waters, not the Goa/Indian coast simulated in this project. Use a geographically appropriate, legally accessible AIS export for Indian waters if you want to validate that region. This importer accepts compatible CSV exports; it does not download data automatically, infer radar tracks, or label real vessels as threats. Keep imported observations separate from the synthetic radar/AIS simulator until a real sensor-fusion pipeline is implemented.
+
+Data references: [NOAA Marine Cadastre AIS / AccessAIS](https://coast.noaa.gov/accessais/) · [AIS data dictionary](https://coast.noaa.gov/data/marinecadastre/ais/data-dictionary.pdf) · [NOAA data metadata](https://www.fisheries.noaa.gov/inport/item/77594).
 
 ## Results
 
