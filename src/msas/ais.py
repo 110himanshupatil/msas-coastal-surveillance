@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import csv
 import json
+import math
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -58,7 +59,7 @@ def _number(value: str | None, field: str) -> float | None:
         result = float(value)
     except (TypeError, ValueError) as exc:
         raise ValueError(f"invalid {field}: {value!r}") from exc
-    if not __import__("math").isfinite(result):
+    if not math.isfinite(result):
         raise ValueError(f"non-finite {field}")
     return result
 
@@ -150,7 +151,7 @@ def import_ais_csv(
     source_name = str(source) if isinstance(source, (str, Path)) else "<stream>"
     report = ImportReport(source=source_name)
     close_source = not hasattr(source, "read")
-    handle = open(source, "r", encoding="utf-8-sig", newline="") if close_source else source
+    handle = open(source, encoding="utf-8-sig", newline="") if close_source else source
     try:
         reader = csv.DictReader(handle)
         if not reader.fieldnames:
@@ -172,7 +173,10 @@ def import_ais_csv(
                 point_time = _timestamp(item["timestamp"])
                 if bbox:
                     min_lon, min_lat, max_lon, max_lat = bbox
-                    if not (min_lon <= item["longitude"] <= max_lon and min_lat <= item["latitude"] <= max_lat):
+                    if not (
+                        min_lon <= item["longitude"] <= max_lon
+                        and min_lat <= item["latitude"] <= max_lat
+                    ):
                         report.outside_bbox += 1
                         continue
                 if (start and point_time < start) or (end and point_time > end):
