@@ -1,6 +1,6 @@
+import json
 from datetime import datetime, timezone
 from io import StringIO
-import json
 
 import pytest
 
@@ -12,7 +12,7 @@ ROW = "477220100,2025-01-02T03:04:05,15.2,73.4,8.5,180,179,TEST SHIP,70,0,IMO123
 
 
 def test_normalizes_noaa_legacy_columns():
-    item = normalize_row(dict(zip(HEADER.strip().split(","), ROW.strip().split(","))))
+    item = normalize_row(dict(zip(HEADER.strip().split(","), ROW.strip().split(","), strict=True)))
     assert item["mmsi"] == "477220100"
     assert item["timestamp"] == "2025-01-02T03:04:05Z"
     assert item["speed_knots"] == 8.5
