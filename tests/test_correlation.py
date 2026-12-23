@@ -15,9 +15,29 @@ def test_match_rejects_pairs_outside_gate():
     assert match_timestep(radar, ais, gate_km=1.0) == {}
 
 
+def test_maximizes_valid_matches_before_minimizing_distance():
+    # The shortest unconstrained assignment is (radar 0 -> AIS 0,
+    # radar 1 -> AIS 1), but its second pair is outside the 1 km gate.
+    # The cross-assignment contains two valid matches and must win.
+    radar = np.array([
+        [-0.00763790, -0.00279472],
+        [-0.00812826,  0.00199049],
+    ])
+    ais = np.array([
+        [-0.00479272, -0.00471321],
+        [-0.00423344, -0.00804569],
+    ])
+    assert match_timestep(radar, ais, gate_km=1.0) == {0: 1, 1: 0}
+
+
 def test_empty_inputs():
     assert match_timestep(np.empty((0, 2)), np.array([[1.0, 1.0]]), 1.0) == {}
     assert match_timestep(np.array([[1.0, 1.0]]), np.empty((0, 2)), 1.0) == {}
+
+
+def test_negative_gate_is_rejected():
+    with np.testing.assert_raises(ValueError):
+        match_timestep(np.array([[1.0, 1.0]]), np.array([[1.0, 1.0]]), -1.0)
 
 
 def test_correlation_recovers_identities_from_position_only(result):
