@@ -180,7 +180,7 @@ def import_ais_csv(
                     continue
                 if any(item[k] is None for k in ("speed_knots", "course_deg", "heading_deg")):
                     report.missing_optional_values += 1
-                out.write(json.dumps(item, ensure_ascii=False) + "\\n")
+                out.write(json.dumps(item, ensure_ascii=False) + "\n")
                 report.rows_written += 1
     finally:
         if close_source:
