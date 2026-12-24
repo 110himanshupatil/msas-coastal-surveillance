@@ -3,8 +3,8 @@ from datetime import datetime, timezone
 from io import StringIO
 
 import pytest
-from msas.ais import import_ais_csv, normalize_row
 
+from msas.ais import import_ais_csv, normalize_row
 
 HEADER = "MMSI,BaseDateTime,LAT,LON,SOG,COG,Heading,VesselName,VesselType,Status,IMO\n"
 ROW = "477220100,2025-01-02T03:04:05,15.2,73.4,8.5,180,179,TEST SHIP,70,0,IMO1234567\n"
