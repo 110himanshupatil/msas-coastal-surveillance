@@ -9,13 +9,10 @@ observations as a separate input source for later fusion.
 import csv
 import json
 import math
-
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import TextIO
-
-
 ALIASES = {
     "mmsi": ("mmsi", "MMSI"),
     "timestamp": ("base_date_time", "BaseDateTime", "timestamp", "Timestamp", "time"),
